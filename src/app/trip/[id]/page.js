@@ -400,7 +400,9 @@ const isActive = trip && ['requested', 'accepted', 'arrived', 'ongoing'].include
 
         <div className="mt-4 flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs text-white/60">Fare</p>
+            <p className="text-xs text-white/60">
+              {trip.ride_type === 'shared' ? `Shared fare, ${trip.seats} seat(s)` : 'Fare'}
+            </p>
             <p className="text-3xl font-extrabold tabular-nums">
               ₱{Number(trip.fare).toFixed(2)}
             </p>
