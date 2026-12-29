@@ -41,6 +41,10 @@ export default function BookPage() {
   const [passengerProfile, setPassengerProfile] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
+  const [rideType, setRideType] = useState('special')
+  const [seats, setSeats] = useState(1)
+  const sharingOn =
+    fareSettings?.shared_base_fare != null && fareSettings?.shared_per_km_rate != null
 
   // Before letting the passenger book, make sure they don't already have
   // an active trip, and that their account isn't restricted for repeated no-shows.
@@ -162,7 +166,11 @@ export default function BookPage() {
         destination.lng
       )
       const rawFare =
-        Number(fareSettings.base_fare) + km * Number(fareSettings.per_km_rate)
+        rideType === 'shared'
+          ? (Number(fareSettings.shared_base_fare) +
+              km * Number(fareSettings.shared_per_km_rate)) *
+            seats
+          : Number(fareSettings.base_fare) + km * Number(fareSettings.per_km_rate)
 
       // Round to centavos so what the passenger sees is exactly what is
       // stored, and so drivers' earnings never accumulate fractions of a centavo.
@@ -177,7 +185,7 @@ export default function BookPage() {
         setEstimatedFare(null)
       }
     }
-  }, [currentLocation, destination, fareSettings])
+  }, [currentLocation, destination, fareSettings, rideType, seats])
 
   const handleMapClick = (latlng) => {
     setDestination(latlng)
@@ -234,6 +242,7 @@ export default function BookPage() {
         distance_km: distanceKm,
         fare: estimatedFare,
         status: 'requested',
+        ...(rideType === 'shared' ? { ride_type: 'shared', seats } : {}),
       })
       .select()
       .single()
@@ -380,6 +389,39 @@ export default function BookPage() {
               </div>
             ) : (
               <p className="mt-3 text-sm text-mute">Calculating fare...</p>
+            )}
+          </div>
+        )}
+
+        {destination && sharingOn && (
+          <div className="mt-3">
+            <div className="grid grid-cols-2 gap-2">
+              {[['special', 'Special (solo)'], ['shared', 'Sharing']].map(([value, label]) => (
+                <button
+                  key={value}
+                  onClick={() => setRideType(value)}
+                  aria-pressed={rideType === value}
+                  className={`h-11 rounded-xl border text-sm font-bold text-ink ${
+                    rideType === value ? 'border-signal bg-signal' : 'border-line'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {rideType === 'shared' && (
+              <label className="mt-2 flex items-center justify-between text-sm text-ink">
+                Seats (fare is per head)
+                <select
+                  value={seats}
+                  onChange={(e) => setSeats(Number(e.target.value))}
+                  className="h-10 rounded-xl border border-line bg-white px-3"
+                >
+                  {Array.from({ length: fareSettings.max_seats || 4 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
             )}
           </div>
         )}
